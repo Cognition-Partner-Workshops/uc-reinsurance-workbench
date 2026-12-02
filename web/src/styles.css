@@ -273,7 +273,18 @@ h2 {
     grid-template-columns: minmax(220px, 2.2fr) 1fr 1fr 1fr 96px;
 }
 .queue-grid {
-    grid-template-columns: 1.1fr 1.5fr 0.6fr 1.4fr 1.3fr 1fr 96px;
+    grid-template-columns: 1.1fr 1.5fr 0.6fr 1.4fr 1.3fr 1fr 96px 64px;
+}
+.queue-row {
+    cursor: pointer;
+}
+.text-button.danger {
+    color: #c0392b;
+    padding: 4px 0;
+}
+.text-button.danger:disabled {
+    opacity: 0.4;
+    cursor: default;
 }
 .layers-grid {
     grid-template-columns: 0.6fr 1fr 1fr 1fr 1fr 0.8fr 1fr;

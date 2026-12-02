@@ -73,6 +73,43 @@ describe("SubmissionQueueScreen", () => {
         expect(screen.getByText("SUB-2026-0002")).toBeInTheDocument();
     });
 
+    it("deletes a submission and refreshes the queue", async () => {
+        let items = submissions.items;
+        const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+            const path = String(input);
+            if (init?.method === "DELETE") {
+                items = items.filter((item) => !path.endsWith(`/submissions/${item.id}`));
+                return Promise.resolve(new Response(null, { status: 204 }));
+            }
+            const body = path.includes("/submissions?")
+                ? { ...submissions, items, totalCount: items.length }
+                : [];
+            return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+        });
+        vi.stubGlobal("fetch", fetchMock);
+        vi.stubGlobal("confirm", vi.fn(() => true));
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        render(
+            <QueryClientProvider client={client}>
+                <MemoryRouter>
+                    <SubmissionQueueScreen />
+                </MemoryRouter>
+            </QueryClientProvider>,
+        );
+
+        expect(await screen.findByText("SUB-2026-0001")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Delete SUB-2026-0002" })).toBeDisabled();
+        await userEvent.click(screen.getByRole("button", { name: "Delete SUB-2026-0001" }));
+        await waitFor(() => {
+            expect(screen.queryByText("SUB-2026-0001")).not.toBeInTheDocument();
+        });
+        expect(fetchMock).toHaveBeenCalledWith(
+            "/api/submissions/1",
+            expect.objectContaining({ method: "DELETE" }),
+        );
+        expect(screen.getByText("SUB-2026-0002")).toBeInTheDocument();
+    });
+
     it("filters rows when the Received chip is selected", async () => {
         const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         render(

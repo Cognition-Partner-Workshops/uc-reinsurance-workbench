@@ -116,9 +116,12 @@ namespace Reinsurance.Services.Submissions
         public virtual void SoftDelete(int submissionId)
         {
             var entity = _repository.GetById(submissionId);
-            if (entity == null)
+            if (entity == null || entity.Deleted)
                 throw new EntityNotFoundException(nameof(Submission), submissionId);
+            if (!CanDelete(entity.Status))
+                throw new SubmissionDeleteNotAllowedException(entity.Status);
             entity.Deleted = true;
+            entity.UpdatedOnUtc = DateTime.UtcNow;
             _repository.Update(entity);
         }
 
@@ -140,6 +143,11 @@ namespace Reinsurance.Services.Submissions
                 .Include(x => x.Broker)
                 .Include(x => x.Underwriter)
                 .Include(x => x.Treaties.Select(y => y.Layers));
+        }
+
+        private static bool CanDelete(SubmissionStatus current)
+        {
+            return current != SubmissionStatus.Bound;
         }
 
         private static bool CanTransition(SubmissionStatus current, SubmissionStatus requested)

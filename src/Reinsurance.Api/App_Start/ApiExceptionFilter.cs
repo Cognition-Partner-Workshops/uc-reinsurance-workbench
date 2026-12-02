@@ -16,7 +16,7 @@ namespace Reinsurance.Api
             var traceId = Guid.NewGuid().ToString("N");
             var status = exception is EntityNotFoundException
                 ? HttpStatusCode.NotFound
-                : exception is InvalidSubmissionTransitionException || exception is PricingException
+                : exception is InvalidSubmissionTransitionException || exception is SubmissionDeleteNotAllowedException || exception is PricingException
                     ? HttpStatusCode.Conflict
                     : HttpStatusCode.InternalServerError;
             if (status == HttpStatusCode.InternalServerError && SentrySdk.IsEnabled)
