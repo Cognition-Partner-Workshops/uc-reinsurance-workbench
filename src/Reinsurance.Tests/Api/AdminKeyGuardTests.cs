@@ -84,6 +84,26 @@ namespace Reinsurance.Tests.Api
         }
 
         [Test]
+        public void LockoutRunsFullWindowFromTheLastFailure()
+        {
+            var guard = Guard(ValidKey);
+            for (var i = 0; i < AdminKeyGuard.MaxFailedAttempts; i++)
+            {
+                Assert.That(Check(guard, "guess-" + i), Is.EqualTo(AdminKeyResult.Rejected));
+                _now = _now.AddMinutes(3);
+            }
+            var lastFailure = _now.AddMinutes(-3);
+
+            _now = lastFailure.Add(AdminKeyGuard.LockoutWindow).AddSeconds(-1);
+            TimeSpan retryAfter;
+            Assert.That(guard.Check(ValidKey, "10.0.0.1", out retryAfter), Is.EqualTo(AdminKeyResult.Throttled));
+            Assert.That(retryAfter, Is.EqualTo(TimeSpan.FromSeconds(1)));
+
+            _now = lastFailure.Add(AdminKeyGuard.LockoutWindow);
+            Assert.That(Check(guard, ValidKey), Is.EqualTo(AdminKeyResult.Authorized));
+        }
+
+        [Test]
         public void SuccessClearsEarlierFailures()
         {
             var guard = Guard(ValidKey);

@@ -56,14 +56,15 @@ namespace Reinsurance.Api.Infrastructure
                 List<DateTime> attempts;
                 if (_failures.TryGetValue(client, out attempts))
                 {
+                    var sinceLastFailure = now - attempts[attempts.Count - 1];
+                    if (attempts.Count >= MaxFailedAttempts && sinceLastFailure < LockoutWindow)
+                    {
+                        retryAfter = LockoutWindow - sinceLastFailure;
+                        return AdminKeyResult.Throttled;
+                    }
                     attempts.RemoveAll(at => now - at >= LockoutWindow);
                     if (attempts.Count == 0)
                         _failures.Remove(client);
-                    else if (attempts.Count >= MaxFailedAttempts)
-                    {
-                        retryAfter = LockoutWindow - (now - attempts[0]);
-                        return AdminKeyResult.Throttled;
-                    }
                 }
 
                 if (FixedTimeEquals(presentedKey ?? string.Empty, expectedKey))
