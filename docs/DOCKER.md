@@ -8,7 +8,7 @@ container, so no Windows containers are required.
 | Service | Image | Host port | Notes |
 |---------|-------|-----------|-------|
 | `db` | `mcr.microsoft.com/mssql/server:2022-latest` | 14330 → 1433 | SQL Server 2022 Developer, data in the `mssql-data` volume |
-| `db-init` | same as `db` | – | one-shot: creates the `ReinsuranceWorkbench` database (mirrors `tools/db-up.ps1`) |
+| `db-init` | same as `db` | – | one-shot: runs `tools/sql/init-app-login.sql` to create the `ReinsuranceWorkbench` database and the least-privilege `reinsurance_app` login (mirrors `tools/db-up.ps1`) |
 | `api` | `docker/api.Dockerfile` (mono:6.12 + xsp4) | 5055 | applies EF6 migrations and seeds demo data on start |
 | `web` | `docker/web.Dockerfile` (node:20 build, nginx) | 5173 → 80 | proxies `/api` to `api:5055`, same as the Vite dev proxy |
 
@@ -29,7 +29,7 @@ container, so no Windows containers are required.
 ## Start
 
 ```bash
-cp .env.example .env          # optional: set SA_PASSWORD / Sentry DSNs
+tools/init-env.sh             # creates .env with random SA_PASSWORD / REINSURANCE_DB_PASSWORD; then set REINSURANCE_API_TOKENS in .env
 docker compose up --build
 ```
 
@@ -37,10 +37,21 @@ First start pulls the images, restores NuGet packages and builds the API and
 the web bundle (a few minutes). Subsequent starts are ~10–20 s until the API
 reports healthy; on Apple Silicon expect longer because of emulation.
 
-- UI: <http://localhost:5173>
+No password is committed and there is no default: Compose refuses to start until
+`SA_PASSWORD` and `REINSURANCE_DB_PASSWORD` are set in `.env` (you can also copy
+`.env.example` and fill them in by hand). `tools/init-env.sh` also replaces the `sa` password that older revisions of this
+repository published if it finds it in an existing `.env`.
+
+An `mssql-data` volume from before this change still holds the old `sa` password.
+Either reset it with `docker compose down -v` (this **deletes the database**; the
+next start restores the demo data only), or keep your data by rotating the
+password in place with `tools/rotate-sa.sh`, which prompts for the previous `sa`
+password and sets the one from `.env` without putting either on a command line.
+
+- UI: <http://localhost:5173> (sign in with one of the tokens from `REINSURANCE_API_TOKENS`)
 - API: <http://localhost:5055/api/health> → `{"status":"ok","db":"ok","sentry":false}`
-- Seeded data: <http://localhost:5055/api/submissions>
-- SQL Server: `localhost,14330`, user `sa`, password `SA_PASSWORD` from `.env`
+- Seeded data: `curl -H "Authorization: Bearer <token>" http://localhost:5055/api/submissions`
+- SQL Server: `localhost,14330`, user `reinsurance_app`, password `REINSURANCE_DB_PASSWORD` from `.env` (`sa` / `SA_PASSWORD` for administration only)
 
 Stop with `docker compose down`; add `-v` to also drop the database volume and
 force a fresh migrate + seed on the next start.
@@ -49,12 +60,17 @@ force a fresh migrate + seed on the next start.
 
 | Variable | Used by | Purpose |
 |----------|---------|---------|
-| `SA_PASSWORD` | `db`, `db-init`, `api` | SQL Server `sa` password (default `Reins3ure!Dev`) |
+| `SA_PASSWORD` | `db`, `db-init` | SQL Server `sa` password, used only to bootstrap the database. Required, no default |
+| `REINSURANCE_DB_PASSWORD` | `db-init`, `api` | Password of the `reinsurance_app` login the API connects with. Required, no default; avoid `'` and `;` |
+| `REINSURANCE_API_TOKENS` | `api` (runtime) | API access tokens, see [Authentication](../README.md#authentication). Empty means every request except `/api/health` gets 401 |
 | `SENTRY_DSN` | `api` (runtime) | Backend Sentry DSN; leave empty to run without Sentry |
 | `VITE_SENTRY_DSN` | `web` (build arg) | Frontend Sentry DSN. Vite inlines it, so run `docker compose up --build web` after changing it |
 
 The API connection string is passed as `REINSURANCE_DB`
-(`Server=db,1433;...;TrustServerCertificate=True;Encrypt=False;`).
+(`Server=db,1433;...;User Id=reinsurance_app;TrustServerCertificate=True;Encrypt=False;`)
+without a password; the API adds `REINSURANCE_DB_PASSWORD` at start. The login has
+`db_datareader`, `db_datawriter` and `db_ddladmin` on `ReinsuranceWorkbench` (DDL is
+needed for the EF6 migrations and the reseed) and no server-level rights.
 `Encrypt=False` is required because Mono's `System.Data.SqlClient` cannot
 negotiate the TLS handshake SQL Server 2022 uses by default. Never commit real
 DSNs; `.env` is git-ignored.
@@ -114,7 +130,8 @@ matches the Sentry event tag (see [SENTRY.md](SENTRY.md)).
 ## Troubleshooting
 
 - `api` exits or `db-init` fails: check `docker compose logs db` — SQL Server
-  rejects weak `SA_PASSWORD` values (needs 8+ chars, upper/lower/digit/symbol).
+  rejects weak `SA_PASSWORD` / `REINSURANCE_DB_PASSWORD` values (needs 8+ chars,
+  upper/lower/digit/symbol).
 - `/api/health` returns `"db":"down"`: the database is still starting; the API
   waits for `db-init`, but on slow emulated hosts increase the healthcheck
   `retries`/`start_period` in `docker-compose.yml`.

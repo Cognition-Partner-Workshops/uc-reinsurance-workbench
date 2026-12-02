@@ -1,16 +1,23 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import * as Sentry from "@sentry/react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { getAccessToken, subscribeAccessToken } from "./api/auth";
 import Layout from "./components/Layout";
 import PortfolioScreen from "./screens/PortfolioScreen";
 import SubmissionQueueScreen from "./screens/SubmissionQueueScreen";
 import SubmissionDetailScreen from "./screens/SubmissionDetailScreen";
 import TreatyDetailScreen from "./screens/TreatyDetailScreen";
 import PricingScreen from "./screens/PricingScreen";
+import SignInScreen from "./screens/SignInScreen";
 
 const SentryRoutes = Sentry.withSentryReactRouterV6Routing(Routes);
 
 export default function App() {
+    const token = useSyncExternalStore(subscribeAccessToken, getAccessToken);
+    return token ? <Workbench /> : <SignInScreen />;
+}
+
+function Workbench() {
     const [lastTreatyId, setLastTreatyId] = useState<number>();
     const rememberTreaty = (id: number) => setLastTreatyId(id);
     return (
