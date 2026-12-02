@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { findPricedTreaty, snap } from "./helpers";
+import { expect, test, findPricedTreaty, snap } from "./helpers";
 
 test("Treaty Pricing - preview edits, reset, layer tabs and save quote", async ({
     page,

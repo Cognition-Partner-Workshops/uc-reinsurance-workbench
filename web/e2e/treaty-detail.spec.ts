@@ -1,5 +1,12 @@
-import { expect, test } from "@playwright/test";
-import { getJson, listSubmissions, queueRows, snap, type Submission } from "./helpers";
+import {
+    expect,
+    test,
+    getJson,
+    listSubmissions,
+    queueRows,
+    snap,
+    type Submission,
+} from "./helpers";
 
 test("Treaty Detail - opens from the queue and shows layers, cat model and placement", async ({
     page,

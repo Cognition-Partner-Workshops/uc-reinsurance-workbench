@@ -1,5 +1,4 @@
-import { expect, test } from "@playwright/test";
-import { getJson, snap, type Submission } from "./helpers";
+import { expect, test, getJson, snap, type Submission } from "./helpers";
 
 test("Submission Detail - status transition Received -> In review -> Quoted", async ({
     page,

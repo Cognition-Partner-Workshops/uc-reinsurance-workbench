@@ -1,5 +1,35 @@
 import type { APIRequestContext, Page, TestInfo } from "@playwright/test";
-import { expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
+
+declare const process: { env: Record<string, string | undefined> };
+
+const apiToken = process.env.E2E_API_TOKEN ?? "";
+
+/**
+ * The API requires a bearer token (REINSURANCE_API_TOKENS). E2E_API_TOKEN must be an underwriter
+ * token: API calls send it as a header and the SPA gets it in sessionStorage, as after sign-in.
+ */
+export const test = base.extend({
+    request: async ({ playwright, baseURL, userAgent }, provide) => {
+        expect(apiToken, "E2E_API_TOKEN (underwriter token from REINSURANCE_API_TOKENS)").not.toBe(
+            "",
+        );
+        const context = await playwright.request.newContext({
+            baseURL,
+            userAgent,
+            extraHTTPHeaders: { Authorization: `Bearer ${apiToken}` },
+        });
+        await provide(context);
+        await context.dispose();
+    },
+    page: async ({ page }, provide) => {
+        await page.addInitScript((token) => {
+            window.sessionStorage.setItem("reinsurance.accessToken", token);
+        }, apiToken);
+        await provide(page);
+    },
+});
+export { expect };
 
 export const statusNames = [
     "Received",
