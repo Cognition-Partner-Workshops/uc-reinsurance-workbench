@@ -45,15 +45,8 @@ repository published if it finds it in an existing `.env`.
 An `mssql-data` volume from before this change still holds the old `sa` password.
 Either reset it with `docker compose down -v` (this **deletes the database**; the
 next start restores the demo data only), or keep your data by rotating the
-password in place before the next `docker compose up`:
-
-```bash
-tools/init-env.sh
-docker compose up -d db
-docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C \
-  -P '<previous sa password>' -Q "ALTER LOGIN sa WITH PASSWORD = '<SA_PASSWORD from .env>'"
-docker compose up --build
-```
+password in place with `tools/rotate-sa.sh`, which prompts for the previous `sa`
+password and sets the one from `.env` without putting either on a command line.
 
 - UI: <http://localhost:5173>
 - API: <http://localhost:5055/api/health> → `{"status":"ok","db":"ok","sentry":false}`
