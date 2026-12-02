@@ -39,9 +39,21 @@ reports healthy; on Apple Silicon expect longer because of emulation.
 
 No password is committed and there is no default: Compose refuses to start until
 `SA_PASSWORD` and `REINSURANCE_DB_PASSWORD` are set in `.env` (you can also copy
-`.env.example` and fill them in by hand). If you have an `mssql-data` volume from
-before this change, run `docker compose down -v` once, because the existing `sa`
-password is stored in the volume.
+`.env.example` and fill them in by hand). `tools/init-env.sh` also replaces the `sa` password that older revisions of this
+repository published if it finds it in an existing `.env`.
+
+An `mssql-data` volume from before this change still holds the old `sa` password.
+Either reset it with `docker compose down -v` (this **deletes the database**; the
+next start restores the demo data only), or keep your data by rotating the
+password in place before the next `docker compose up`:
+
+```bash
+tools/init-env.sh
+docker compose up -d db
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C \
+  -P '<previous sa password>' -Q "ALTER LOGIN sa WITH PASSWORD = '<SA_PASSWORD from .env>'"
+docker compose up --build
+```
 
 - UI: <http://localhost:5173>
 - API: <http://localhost:5055/api/health> → `{"status":"ok","db":"ok","sentry":false}`
