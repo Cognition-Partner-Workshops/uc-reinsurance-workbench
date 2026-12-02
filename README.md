@@ -48,9 +48,28 @@ starts the `reinsurance-sql` container and the API applies the explicit EF6
 
 Useful endpoints include `/api/health`, `/api/submissions`, submission exposure and
 cat-model views, treaty pricing, treaty binding, and the guarded
-`POST /api/admin/reseed` operation. Reseed requires the `X-Admin-Key` header to match
-`REINSURANCE_ADMIN_KEY` (16+ characters). There is no default key: the endpoint answers
-503 until the variable is set, and locks an address out for 15 minutes after five wrong keys.
+`POST /api/admin/reseed` operation. Reseed requires an `underwriter` bearer token (see
+[Authentication](#authentication)) and the `X-Admin-Key` header matching
+`REINSURANCE_ADMIN_KEY` (16+ characters). There is no default key: with a valid token the
+endpoint answers 503 until the variable is set, and locks an address out for 15 minutes
+after five wrong keys.
+
+## Authentication
+
+Every `/api` endpoint except `GET /api/health` requires `Authorization: Bearer <token>`.
+Tokens are configured on the API host in `REINSURANCE_API_TOKENS` as
+`name:role:token` entries separated by `;`, for example
+`tomas:underwriter:<token>;audit:viewer:<token>` (generate each token with
+`openssl rand -hex 32`; tokens shorter than 24 characters are ignored).
+
+- `viewer` may call `GET` endpoints only.
+- `underwriter` may also call the state-changing `POST` endpoints (create, transition, price, bind).
+
+If the variable is unset or has no valid entry the API rejects every protected
+request with 401. Missing or invalid tokens get 401, a `viewer` calling a `POST`
+endpoint gets 403. The web UI asks for the token on a sign-in screen, keeps it in
+`sessionStorage` for the tab and returns to sign-in on 401. Integration tests read
+an underwriter token from `REINSURANCE_API_TOKEN`.
 
 Sentry setup, environment variables, trace correlation, reproduction steps, and
 the Devin webhook workflow are documented in [docs/SENTRY.md](docs/SENTRY.md).
@@ -70,7 +89,7 @@ Integration tests need SQL Server and IIS Express and remain local-only via
 ## Web UI
 
 The React/TypeScript workbench is under `web/` and uses Vite with a development
-proxy to the API on `http://localhost:5055`:
+proxy to the API on `http://localhost:5055`. Vite 7 needs Node 20.19+ or 22.12+:
 
 ```powershell
 cd web

@@ -29,7 +29,7 @@ container, so no Windows containers are required.
 ## Start
 
 ```bash
-cp .env.example .env          # optional: set SA_PASSWORD / Sentry DSNs
+cp .env.example .env          # set REINSURANCE_API_TOKENS; optional: SA_PASSWORD / Sentry DSNs
 docker compose up --build
 ```
 
@@ -37,9 +37,9 @@ First start pulls the images, restores NuGet packages and builds the API and
 the web bundle (a few minutes). Subsequent starts are ~10–20 s until the API
 reports healthy; on Apple Silicon expect longer because of emulation.
 
-- UI: <http://localhost:5173>
+- UI: <http://localhost:5173> (sign in with one of the tokens from `REINSURANCE_API_TOKENS`)
 - API: <http://localhost:5055/api/health> → `{"status":"ok","db":"ok","sentry":false}`
-- Seeded data: <http://localhost:5055/api/submissions>
+- Seeded data: `curl -H "Authorization: Bearer <token>" http://localhost:5055/api/submissions`
 - SQL Server: `localhost,14330`, user `sa`, password `SA_PASSWORD` from `.env`
 
 Stop with `docker compose down`; add `-v` to also drop the database volume and
@@ -50,7 +50,8 @@ force a fresh migrate + seed on the next start.
 | Variable | Used by | Purpose |
 |----------|---------|---------|
 | `SA_PASSWORD` | `db`, `db-init`, `api` | SQL Server `sa` password (default `Reins3ure!Dev`) |
-| `REINSURANCE_ADMIN_KEY` | `api` (runtime) | Secret for `POST /api/admin/reseed` (`X-Admin-Key` header). No default: while it is empty or shorter than 16 characters the endpoint answers 503. Five wrong keys from one address lock that address out for 15 minutes (429) |
+| `REINSURANCE_API_TOKENS` | `api` (runtime) | API access tokens, see [Authentication](../README.md#authentication). Empty means every request except `/api/health` gets 401 |
+| `REINSURANCE_ADMIN_KEY` | `api` (runtime) | Secret for `POST /api/admin/reseed` (`X-Admin-Key` header, sent together with an `underwriter` bearer token). No default: while it is empty or shorter than 16 characters the endpoint answers 503. Five wrong keys from one address lock that address out for 15 minutes (429) |
 | `SENTRY_DSN` | `api` (runtime) | Backend Sentry DSN; leave empty to run without Sentry |
 | `VITE_SENTRY_DSN` | `web` (build arg) | Frontend Sentry DSN. Vite inlines it, so run `docker compose up --build web` after changing it |
 
