@@ -24,6 +24,7 @@ namespace Reinsurance.Api.Infrastructure
         {
             builder.RegisterControllers(typeof(WebApiApplication).Assembly);
             builder.RegisterApiControllers(typeof(WebApiApplication).Assembly);
+            builder.RegisterInstance(AdminKeyGuard.Default).AsSelf();
             builder.Register(c => new ReinsuranceObjectContext(WebApiApplication.ConnectionString(), c.Resolve<IEnumerable<IDbSaveHook>>()))
                 .As<ReinsuranceObjectContext>().As<IDbContext>().InstancePerRequest();
             builder.RegisterGeneric(typeof(EfRepository<>)).As(typeof(IRepository<>)).InstancePerRequest();

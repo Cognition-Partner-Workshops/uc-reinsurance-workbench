@@ -56,7 +56,11 @@ login, and the API applies the explicit EF6
 
 Useful endpoints include `/api/health`, `/api/submissions`, submission exposure and
 cat-model views, treaty pricing, treaty binding, and the guarded
-`POST /api/admin/reseed` operation.
+`POST /api/admin/reseed` operation. Reseed requires an `underwriter` bearer token (see
+[Authentication](#authentication)) and the `X-Admin-Key` header matching
+`REINSURANCE_ADMIN_KEY` (16+ characters). There is no default key: with a valid token the
+endpoint answers 503 until the variable is set, and locks an address out for 15 minutes
+after five wrong keys.
 
 ## Authentication
 

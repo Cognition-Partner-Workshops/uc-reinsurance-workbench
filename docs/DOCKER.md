@@ -63,6 +63,7 @@ force a fresh migrate + seed on the next start.
 | `SA_PASSWORD` | `db`, `db-init` | SQL Server `sa` password, used only to bootstrap the database. Required, no default |
 | `REINSURANCE_DB_PASSWORD` | `db-init`, `api` | Password of the `reinsurance_app` login the API connects with. Required, no default; avoid `'` and `;` |
 | `REINSURANCE_API_TOKENS` | `api` (runtime) | API access tokens, see [Authentication](../README.md#authentication). Empty means every request except `/api/health` gets 401 |
+| `REINSURANCE_ADMIN_KEY` | `api` (runtime) | Secret for `POST /api/admin/reseed` (`X-Admin-Key` header, sent together with an `underwriter` bearer token). No default: while it is empty or shorter than 16 characters the endpoint answers 503. Five wrong keys from one address lock that address out for 15 minutes (429) |
 | `SENTRY_DSN` | `api` (runtime) | Backend Sentry DSN; leave empty to run without Sentry |
 | `VITE_SENTRY_DSN` | `web` (build arg) | Frontend Sentry DSN. Vite inlines it, so run `docker compose up --build web` after changing it |
 
