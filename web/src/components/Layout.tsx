@@ -1,4 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { setAccessToken } from "../api/auth";
 import { useSubmissions, useUnderwriters } from "../api/queries";
 import { SubmissionStatus } from "../api/types";
 
@@ -11,6 +13,11 @@ export default function Layout({ children, lastTreatyId }: LayoutProps) {
     const location = useLocation();
     const submissions = useSubmissions();
     const underwriters = useUnderwriters();
+    const queryClient = useQueryClient();
+    const signOut = () => {
+        setAccessToken(null);
+        queryClient.clear();
+    };
     const items = submissions.data?.items ?? [];
     const queueCount = items.filter(
         (item) =>
@@ -66,6 +73,9 @@ export default function Layout({ children, lastTreatyId }: LayoutProps) {
                             {current ? `$${(current.authorityLimit / 1e6).toFixed(1)}M` : "—"}
                         </div>
                     </div>
+                    <button className="secondary-button sign-out" onClick={signOut}>
+                        Sign out
+                    </button>
                 </div>
             </nav>
             <main className="main-content">{children}</main>

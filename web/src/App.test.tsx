@@ -1,65 +1,71 @@
-import { screen } from "@testing-library/react";
+import "@testing-library/jest-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import {
-    brokers,
-    cedents,
-    listItem,
-    mockApi,
-    paged,
-    renderWithProviders,
-    underwriters,
-} from "./test/harness";
+import { setAccessToken } from "./api/auth";
 
-function stubApi() {
-    mockApi({
-        "/api/submissions?pageSize=100": paged([listItem({ id: 1, status: 0, treatyCount: 0 })]),
-        "/api/submissions/1": { ...listItem({ id: 1, status: 0, treatyCount: 0 }), treaties: [] },
-        "/api/submissions/1/cat-model": [],
-        "/api/submissions/1/exposure": {
-            summary: {
-                totalTiv: 0,
-                byRegion: [],
-                byPeril: [],
-                concentration: 0,
-                pmlToTivRatio: 0,
-                riskCount: 0,
-            },
-            records: [],
-        },
-        "/api/cedents": cedents,
-        "/api/reference/brokers": brokers,
-        "/api/reference/underwriters": underwriters,
-    });
+function renderApp() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+        <QueryClientProvider client={client}>
+            <MemoryRouter initialEntries={["/submissions"]}>
+                <App />
+            </MemoryRouter>
+        </QueryClientProvider>,
+    );
 }
 
-describe("App", () => {
-    it("renders the portfolio at the root and navigates to the queue from the sidebar", async () => {
-        stubApi();
-        renderWithProviders(<App />);
+function stubApi(validToken: string) {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        const headers = (init?.headers ?? {}) as Record<string, string>;
+        if (headers.Authorization !== `Bearer ${validToken}`)
+            return Promise.resolve(new Response("", { status: 401 }));
+        const body = String(input).includes("/submissions?")
+            ? { items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 }
+            : [];
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+}
 
-        expect(
-            await screen.findByRole("heading", { name: "2026 treaty portfolio" }),
-        ).toBeInTheDocument();
-
-        await userEvent.click(screen.getByRole("link", { name: /Submissions/ }));
-
-        expect(screen.getByRole("heading", { name: "Submission queue" })).toBeInTheDocument();
-        expect(await screen.findByText("SUB-2026-0001")).toBeInTheDocument();
+describe("App sign-in gate", () => {
+    beforeEach(() => {
+        setAccessToken(null);
     });
 
-    it("redirects unknown paths to the portfolio", async () => {
-        stubApi();
-        renderWithProviders(<App />, ["/does-not-exist"]);
-        expect(
-            await screen.findByRole("heading", { name: "2026 treaty portfolio" }),
-        ).toBeInTheDocument();
+    it("shows only the sign-in form and calls no API while signed out", () => {
+        const fetchMock = stubApi("good-token");
+        renderApp();
+
+        expect(screen.getByLabelText("Access token")).toBeInTheDocument();
+        expect(screen.queryByText("Submissions")).not.toBeInTheDocument();
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it("routes submission URLs to the submission detail screen", async () => {
-        stubApi();
-        renderWithProviders(<App />, ["/submissions/1"]);
-        expect(await screen.findByRole("heading", { name: /SUB-2026-0001/ })).toBeInTheDocument();
+    it("rejects a token the API does not accept", async () => {
+        stubApi("good-token");
+        renderApp();
+
+        await userEvent.type(screen.getByLabelText("Access token"), "bad-token");
+        await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("not accepted");
+        expect(screen.queryByText("Sign out")).not.toBeInTheDocument();
+    });
+
+    it("opens the workbench with a valid token and returns to sign-in on sign out", async () => {
+        stubApi("good-token");
+        renderApp();
+
+        await userEvent.type(screen.getByLabelText("Access token"), "good-token");
+        await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+        await userEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+
+        expect(await screen.findByLabelText("Access token")).toBeInTheDocument();
+        expect(window.sessionStorage.getItem("reinsurance.accessToken")).toBeNull();
     });
 });

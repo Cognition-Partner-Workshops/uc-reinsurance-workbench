@@ -41,6 +41,7 @@ services:
         condition: service_completed_successfully
     environment:
       REINSURANCE_DB: "Server=db,1433;Database=ReinsuranceWorkbench;User Id=sa;Password=${SA_PASSWORD:-Reins3ure!Dev};TrustServerCertificate=True;Encrypt=False;"
+      REINSURANCE_API_TOKENS: ${REINSURANCE_API_TOKENS:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
       REINSURANCE_ENVIRONMENT: ${REINSURANCE_ENVIRONMENT:-docker}
     ports: ["5055:5055"]

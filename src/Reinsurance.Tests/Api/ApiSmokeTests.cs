@@ -18,6 +18,9 @@ namespace Reinsurance.Tests.Api
         {
             _client = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("REINSURANCE_API_URL") ?? "http://localhost:5055") };
             _client.Timeout = TimeSpan.FromSeconds(3);
+            var token = Environment.GetEnvironmentVariable("REINSURANCE_API_TOKEN");
+            if (!string.IsNullOrWhiteSpace(token))
+                _client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
             try
             {
                 var response = _client.GetAsync("/api/health").GetAwaiter().GetResult();
@@ -44,6 +47,19 @@ namespace Reinsurance.Tests.Api
 
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(body, Does.Contain("\"status\":\"ok\""));
+        }
+
+        [Test]
+        public void SubmissionsRequireAToken()
+        {
+            using (var anonymous = new HttpClient { BaseAddress = _client.BaseAddress })
+            {
+                var read = anonymous.GetAsync("/api/submissions").GetAwaiter().GetResult();
+                var write = anonymous.PostAsync("/api/treaties/1/bind", new StringContent(string.Empty, Encoding.UTF8, "application/json")).GetAwaiter().GetResult();
+
+                Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+                Assert.That(write.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            }
         }
 
         [Test]
