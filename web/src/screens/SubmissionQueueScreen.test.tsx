@@ -93,4 +93,38 @@ describe("SubmissionQueueScreen", () => {
         });
         expect(screen.queryByText("SUB-2026-0002")).not.toBeInTheDocument();
     });
+
+    it("shows why a new submission was rejected", async () => {
+        vi.stubGlobal(
+            "fetch",
+            vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+                if (init?.method === "POST") {
+                    return Promise.resolve(
+                        new Response(
+                            JSON.stringify({
+                                title: "Forbidden",
+                                detail: "The underwriter role is required for this operation.",
+                            }),
+                            { status: 403 },
+                        ),
+                    );
+                }
+                const body = String(input).includes("/submissions?") ? submissions : [];
+                return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+            }),
+        );
+        const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        render(
+            <QueryClientProvider client={client}>
+                <MemoryRouter>
+                    <SubmissionQueueScreen />
+                </MemoryRouter>
+            </QueryClientProvider>,
+        );
+
+        await screen.findByText("SUB-2026-0001");
+        await userEvent.click(screen.getByRole("button", { name: /New submission/ }));
+        await userEvent.click(screen.getByRole("button", { name: "Create submission" }));
+        expect(await screen.findByText(/underwriter role is required/)).toBeInTheDocument();
+    });
 });

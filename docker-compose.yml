@@ -44,6 +44,7 @@ services:
     environment:
       REINSURANCE_DB: "Server=db,1433;Database=ReinsuranceWorkbench;User Id=reinsurance_app;TrustServerCertificate=True;Encrypt=False;"
       REINSURANCE_DB_PASSWORD: ${REINSURANCE_DB_PASSWORD:?Set REINSURANCE_DB_PASSWORD in .env - run tools/init-env.sh}
+      REINSURANCE_API_TOKENS: ${REINSURANCE_API_TOKENS:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
       REINSURANCE_ENVIRONMENT: ${REINSURANCE_ENVIRONMENT:-docker}
     ports: ["5055:5055"]

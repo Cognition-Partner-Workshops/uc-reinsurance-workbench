@@ -29,7 +29,7 @@ container, so no Windows containers are required.
 ## Start
 
 ```bash
-tools/init-env.sh             # creates .env with random SA_PASSWORD / REINSURANCE_DB_PASSWORD
+tools/init-env.sh             # creates .env with random SA_PASSWORD / REINSURANCE_DB_PASSWORD; then set REINSURANCE_API_TOKENS in .env
 docker compose up --build
 ```
 
@@ -48,9 +48,9 @@ next start restores the demo data only), or keep your data by rotating the
 password in place with `tools/rotate-sa.sh`, which prompts for the previous `sa`
 password and sets the one from `.env` without putting either on a command line.
 
-- UI: <http://localhost:5173>
+- UI: <http://localhost:5173> (sign in with one of the tokens from `REINSURANCE_API_TOKENS`)
 - API: <http://localhost:5055/api/health> → `{"status":"ok","db":"ok","sentry":false}`
-- Seeded data: <http://localhost:5055/api/submissions>
+- Seeded data: `curl -H "Authorization: Bearer <token>" http://localhost:5055/api/submissions`
 - SQL Server: `localhost,14330`, user `reinsurance_app`, password `REINSURANCE_DB_PASSWORD` from `.env` (`sa` / `SA_PASSWORD` for administration only)
 
 Stop with `docker compose down`; add `-v` to also drop the database volume and
@@ -62,6 +62,7 @@ force a fresh migrate + seed on the next start.
 |----------|---------|---------|
 | `SA_PASSWORD` | `db`, `db-init` | SQL Server `sa` password, used only to bootstrap the database. Required, no default |
 | `REINSURANCE_DB_PASSWORD` | `db-init`, `api` | Password of the `reinsurance_app` login the API connects with. Required, no default; avoid `'` and `;` |
+| `REINSURANCE_API_TOKENS` | `api` (runtime) | API access tokens, see [Authentication](../README.md#authentication). Empty means every request except `/api/health` gets 401 |
 | `SENTRY_DSN` | `api` (runtime) | Backend Sentry DSN; leave empty to run without Sentry |
 | `VITE_SENTRY_DSN` | `web` (build arg) | Frontend Sentry DSN. Vite inlines it, so run `docker compose up --build web` after changing it |
 

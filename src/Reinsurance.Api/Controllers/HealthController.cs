@@ -5,6 +5,7 @@ using Sentry;
 
 namespace Reinsurance.Api.Controllers
 {
+    [AllowAnonymous]
     [RoutePrefix("api/health")]
     public sealed class HealthController : ApiController
     {
