@@ -85,7 +85,7 @@ Integration tests need SQL Server and IIS Express and remain local-only via
 ## Web UI
 
 The React/TypeScript workbench is under `web/` and uses Vite with a development
-proxy to the API on `http://localhost:5055`:
+proxy to the API on `http://localhost:5055`. Vite 7 needs Node 20.19+ or 22.12+:
 
 ```powershell
 cd web
