@@ -7,6 +7,7 @@ using System.Data.Entity.Migrations;
 using System.Web;
 using System.Web.Http;
 using Autofac;
+using Reinsurance.Api.Infrastructure;
 using Reinsurance.Core.Data.Hooks;
 using Reinsurance.Data;
 using Reinsurance.Data.Hooks;
@@ -59,8 +60,10 @@ namespace Reinsurance.Api
         internal static string ConnectionString()
         {
             var fromEnvironment = Environment.GetEnvironmentVariable("REINSURANCE_DB");
-            if (!string.IsNullOrWhiteSpace(fromEnvironment)) return fromEnvironment;
-            return ConfigurationManager.ConnectionStrings["ReinsuranceDb"].ConnectionString;
+            var baseConnectionString = !string.IsNullOrWhiteSpace(fromEnvironment)
+                ? fromEnvironment
+                : ConfigurationManager.ConnectionStrings["ReinsuranceDb"].ConnectionString;
+            return DbConnectionSettings.Resolve(baseConnectionString, Environment.GetEnvironmentVariable(DbConnectionSettings.PasswordVariable));
         }
     }
 

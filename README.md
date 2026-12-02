@@ -10,7 +10,7 @@ dependencies with Autofac.
 ## Local workflow
 
 To run the whole stack (SQL Server, API on Mono, web UI) on macOS or Linux with
-one command, see [docs/DOCKER.md](docs/DOCKER.md): `cp .env.example .env && docker compose up --build`.
+one command, see [docs/DOCKER.md](docs/DOCKER.md): `tools/init-env.sh && docker compose up --build`.
 
 Windows workflow:
 
@@ -40,10 +40,18 @@ To pass a VSTest filter explicitly, use `-Filter`:
 .\tools\test.ps1 -Filter "TestCategory=PlantedIncident"
 ```
 
-The development SQL Server password and connection string are intentionally local-only defaults. Set `REINSURANCE_DB` or `MSSQL_SA_PASSWORD` to override them.
+No database password is committed. `tools\db-up.ps1` generates random `SA_PASSWORD` and
+`REINSURANCE_DB_PASSWORD` values in the git-ignored `.env` on first run (or uses
+`MSSQL_SA_PASSWORD` / `REINSURANCE_DB_PASSWORD` from the environment), and
+`tools\run-api.ps1` passes `REINSURANCE_DB_PASSWORD` to the API. The API connects as the
+least-privilege `reinsurance_app` login created by `tools/sql/init-app-login.sql`
+(`db_datareader`, `db_datawriter` and `db_ddladmin` on `ReinsuranceWorkbench` only) and
+refuses to start as `sa` or without a password. `sa` is used only to bootstrap the
+database. Set `REINSURANCE_DB` to override the connection string (without a password).
 
 The default local database is SQL Server on `localhost,14330`. `tools/db-up.ps1`
-starts the `reinsurance-sql` container and the API applies the explicit EF6
+starts the `reinsurance-sql` container, creates the database and the `reinsurance_app`
+login, and the API applies the explicit EF6
 `InitialCreate` migration before deterministic demo data is seeded.
 
 Useful endpoints include `/api/health`, `/api/submissions`, submission exposure and
