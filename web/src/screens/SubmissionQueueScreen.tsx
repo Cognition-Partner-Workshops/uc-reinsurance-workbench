@@ -128,6 +128,7 @@ export default function SubmissionQueueScreen() {
                     brokers={brokers.data ?? []}
                     underwriters={underwriters.data ?? []}
                     loading={create.isPending}
+                    error={create.error}
                     onClose={() => setShowNew(false)}
                     onSubmit={(body) =>
                         create.mutate(body, {
@@ -145,6 +146,7 @@ function NewSubmissionModal({
     brokers,
     underwriters,
     loading,
+    error,
     onClose,
     onSubmit,
 }: {
@@ -152,6 +154,7 @@ function NewSubmissionModal({
     brokers: BrokerModel[];
     underwriters: UnderwriterModel[];
     loading: boolean;
+    error: unknown;
     onClose: () => void;
     onSubmit: (body: SubmissionCreateRequest) => void;
 }) {
@@ -244,6 +247,7 @@ function NewSubmissionModal({
                     Notes
                     <textarea value={notes} onChange={(event) => setNotes(event.target.value)} />
                 </label>
+                {error ? <ErrorBanner error={error} /> : null}
                 <div className="modal-actions">
                     <button type="button" className="secondary-button" onClick={onClose}>
                         Cancel
