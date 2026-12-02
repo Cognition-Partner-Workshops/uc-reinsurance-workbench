@@ -48,7 +48,9 @@ starts the `reinsurance-sql` container and the API applies the explicit EF6
 
 Useful endpoints include `/api/health`, `/api/submissions`, submission exposure and
 cat-model views, treaty pricing, treaty binding, and the guarded
-`POST /api/admin/reseed` operation.
+`POST /api/admin/reseed` operation. Reseed requires the `X-Admin-Key` header to match
+`REINSURANCE_ADMIN_KEY` (16+ characters). There is no default key: the endpoint answers
+503 until the variable is set, and locks an address out for 15 minutes after five wrong keys.
 
 Sentry setup, environment variables, trace correlation, reproduction steps, and
 the Devin webhook workflow are documented in [docs/SENTRY.md](docs/SENTRY.md).

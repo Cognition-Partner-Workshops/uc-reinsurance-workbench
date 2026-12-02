@@ -50,6 +50,7 @@ force a fresh migrate + seed on the next start.
 | Variable | Used by | Purpose |
 |----------|---------|---------|
 | `SA_PASSWORD` | `db`, `db-init`, `api` | SQL Server `sa` password (default `Reins3ure!Dev`) |
+| `REINSURANCE_ADMIN_KEY` | `api` (runtime) | Secret for `POST /api/admin/reseed` (`X-Admin-Key` header). No default: while it is empty or shorter than 16 characters the endpoint answers 503. Five wrong keys from one address lock that address out for 15 minutes (429) |
 | `SENTRY_DSN` | `api` (runtime) | Backend Sentry DSN; leave empty to run without Sentry |
 | `VITE_SENTRY_DSN` | `web` (build arg) | Frontend Sentry DSN. Vite inlines it, so run `docker compose up --build web` after changing it |
 
