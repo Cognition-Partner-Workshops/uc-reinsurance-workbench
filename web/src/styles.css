@@ -774,3 +774,18 @@ label {
         grid-template-columns: repeat(3, 1fr);
     }
 }
+.sidebar-footer .sign-out {
+    margin-left: auto;
+}
+.sign-in {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+}
+.sign-in-card {
+    width: min(380px, 100%);
+    padding: 24px;
+    display: grid;
+    gap: 14px;
+}

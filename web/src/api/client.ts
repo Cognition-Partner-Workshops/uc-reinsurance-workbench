@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/react";
 import { sentryEnabled } from "../sentry";
+import { getAccessToken, setAccessToken } from "./auth";
 
 export class ApiError extends Error {
     readonly status: number;
@@ -14,9 +15,11 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+    const token = getAccessToken();
     const response = await fetch(path, {
         headers: {
             Accept: "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
             ...(init?.body ? { "Content-Type": "application/json" } : {}),
         },
         ...init,
@@ -28,6 +31,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     } catch {
         body = text;
     }
+    if (response.status === 401) setAccessToken(null);
     if (!response.ok) {
         const data = body && typeof body === "object"
             ? body as { message?: unknown; detail?: unknown; traceId?: unknown }
