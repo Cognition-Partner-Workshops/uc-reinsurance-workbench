@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "../api/client";
 import {
@@ -17,23 +17,21 @@ import type {
     SubmissionModel,
     UnderwriterModel,
 } from "../api/types";
-import { SubmissionStatus, submissionStatusLabels } from "../api/types";
+import {
+    SubmissionStatus,
+    parseSubmissionStatus,
+    submissionStatusLabels,
+    submissionStatuses,
+} from "../api/types";
 import { fmtDate } from "../domain/format";
 import { ErrorBanner, PageHeader, StatusPill } from "../components/Ui";
 
-const filters = [
-    undefined,
-    SubmissionStatus.Received,
-    SubmissionStatus.InReview,
-    SubmissionStatus.Quoted,
-    SubmissionStatus.Bound,
-] as const;
-
 export default function SubmissionQueueScreen() {
-    const [filter, setFilter] = useState<SubmissionStatus | undefined>();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const filter = parseSubmissionStatus(searchParams.get("status"));
     const [search, setSearch] = useState("");
     const [showNew, setShowNew] = useState(false);
-    const submissions = useSubmissions();
+    const submissions = useSubmissions(filter);
     const cedents = useCedents();
     const brokers = useBrokers();
     const underwriters = useUnderwriters();
@@ -42,10 +40,16 @@ export default function SubmissionQueueScreen() {
     const queryClient = useQueryClient();
     const rows = (submissions.data?.items ?? []).filter(
         (row) =>
-            (filter === undefined || row.status === filter) &&
-            (!search ||
-                `${row.reference} ${row.cedentName}`.toLowerCase().includes(search.toLowerCase())),
+            !search ||
+            `${row.reference} ${row.cedentName}`.toLowerCase().includes(search.toLowerCase()),
     );
+    const totalCount = submissions.data?.totalCount ?? 0;
+    const changeFilter = (value: string) => {
+        const next = new URLSearchParams(searchParams);
+        if (value === "") next.delete("status");
+        else next.set("status", SubmissionStatus[Number(value)]);
+        setSearchParams(next);
+    };
     const openSubmission = async (row: SubmissionListItemModel) => {
         if (!row.treatyCount) {
             navigate(`/submissions/${row.id}`);
@@ -75,22 +79,24 @@ export default function SubmissionQueueScreen() {
                     onChange={(event) => setSearch(event.target.value)}
                 />
                 <div className="filter-row">
-                    {filters.map((status) => (
-                        <button
-                            key={String(status)}
-                            className={`filter-chip ${filter === status ? "selected" : ""}`}
-                            onClick={() => setFilter(status)}
+                    <label className="status-filter">
+                        Status
+                        <select
+                            aria-label="Status"
+                            value={filter ?? ""}
+                            onChange={(event) => changeFilter(event.target.value)}
                         >
-                            {status === undefined ? "All" : submissionStatusLabels[status]}{" "}
-                            <span>
-                                {status === undefined
-                                    ? (submissions.data?.totalCount ?? 0)
-                                    : (submissions.data?.items.filter(
-                                          (item) => item.status === status,
-                                      ).length ?? 0)}
-                            </span>
-                        </button>
-                    ))}
+                            <option value="">All statuses</option>
+                            {submissionStatuses.map((status) => (
+                                <option key={status} value={status}>
+                                    {submissionStatusLabels[status]}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <span className="result-count" data-testid="submission-count">
+                        {totalCount} {totalCount === 1 ? "submission" : "submissions"}
+                    </span>
                 </div>
             </div>
             <section className="card table-card">

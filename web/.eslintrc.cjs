@@ -12,5 +12,5 @@ module.exports = {
         "react-hooks/rules-of-hooks": "error",
         "react-hooks/exhaustive-deps": "warn",
     },
-    ignorePatterns: ["dist", "coverage"],
+    ignorePatterns: ["dist", "coverage", "playwright-report", "test-results"],
 };

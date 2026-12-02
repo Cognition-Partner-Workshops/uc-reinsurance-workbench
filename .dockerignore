@@ -5,3 +5,5 @@ src/packages
 .git
 legacy
 ui-wireframes
+web/test-results
+web/playwright-report
