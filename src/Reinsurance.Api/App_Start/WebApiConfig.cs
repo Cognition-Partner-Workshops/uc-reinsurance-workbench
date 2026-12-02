@@ -3,6 +3,7 @@ using System.Net.Http.Formatting;
 using System.Web.Http;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
+using Reinsurance.Api.Security;
 
 namespace Reinsurance.Api
 {
@@ -16,6 +17,7 @@ namespace Reinsurance.Api
             json.SerializerSettings.ContractResolver = new CamelCasePropertyNamesContractResolver();
             json.SerializerSettings.ReferenceLoopHandling = ReferenceLoopHandling.Ignore;
             config.Formatters.Remove(config.Formatters.XmlFormatter);
+            config.Filters.Add(new ApiAuthorizeAttribute());
             config.Filters.Add(new ApiExceptionFilter());
         }
     }
