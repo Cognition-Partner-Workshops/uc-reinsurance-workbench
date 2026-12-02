@@ -60,6 +60,17 @@ namespace Reinsurance.Api.Controllers
             return Ok(_service.Transition(id, request.Status));
         }
 
+        [HttpDelete]
+        [Route("{id:int}")]
+        /// <summary>
+        /// Soft-deletes a submission so it no longer appears in the queue.
+        /// </summary>
+        public IHttpActionResult Delete(int id)
+        {
+            _service.SoftDelete(id);
+            return StatusCode(System.Net.HttpStatusCode.NoContent);
+        }
+
         [HttpGet]
         [Route("{id:int}/exposure")]
         /// <summary>

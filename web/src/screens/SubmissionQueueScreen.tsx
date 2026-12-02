@@ -6,6 +6,7 @@ import {
     useBrokers,
     useCedents,
     useCreateSubmission,
+    useDeleteSubmission,
     useSubmissions,
     useUnderwriters,
 } from "../api/queries";
@@ -38,6 +39,7 @@ export default function SubmissionQueueScreen() {
     const brokers = useBrokers();
     const underwriters = useUnderwriters();
     const create = useCreateSubmission();
+    const remove = useDeleteSubmission();
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const rows = (submissions.data?.items ?? []).filter(
@@ -58,6 +60,9 @@ export default function SubmissionQueueScreen() {
         navigate(
             detail.treaties[0] ? `/treaties/${detail.treaties[0].id}` : `/submissions/${row.id}`,
         );
+    };
+    const deleteSubmission = (row: SubmissionListItemModel) => {
+        if (window.confirm(`Delete submission ${row.reference}?`)) remove.mutate(row.id);
     };
     if (submissions.error) return <ErrorBanner error={submissions.error} />;
     return (
@@ -93,6 +98,7 @@ export default function SubmissionQueueScreen() {
                     ))}
                 </div>
             </div>
+            {remove.error && <ErrorBanner error={remove.error} />}
             <section className="card table-card">
                 <div className="table-head queue-grid">
                     <span>Reference</span>
@@ -102,12 +108,19 @@ export default function SubmissionQueueScreen() {
                     <span>Underwriter</span>
                     <span>Received</span>
                     <span>Status</span>
+                    <span />
                 </div>
                 {rows.map((row) => (
-                    <button
-                        className="table-row queue-grid"
+                    <div
+                        className="table-row queue-grid queue-row"
                         key={row.id}
+                        role="button"
+                        tabIndex={0}
                         onClick={() => void openSubmission(row)}
+                        onKeyDown={(event) => {
+                            if (event.target === event.currentTarget && event.key === "Enter")
+                                void openSubmission(row);
+                        }}
                     >
                         <span className="mono">{row.reference}</span>
                         <span>{row.cedentName}</span>
@@ -116,7 +129,24 @@ export default function SubmissionQueueScreen() {
                         <span>{row.underwriterName}</span>
                         <span>{fmtDate(row.receivedOn)}</span>
                         <StatusPill status={row.status} />
-                    </button>
+                        <button
+                            type="button"
+                            className="text-button danger"
+                            aria-label={`Delete ${row.reference}`}
+                            title={
+                                row.status === SubmissionStatus.Bound
+                                    ? "Bound submissions cannot be deleted"
+                                    : undefined
+                            }
+                            disabled={row.status === SubmissionStatus.Bound || remove.isPending}
+                            onClick={(event) => {
+                                event.stopPropagation();
+                                deleteSubmission(row);
+                            }}
+                        >
+                            Delete
+                        </button>
+                    </div>
                 ))}
                 {!rows.length && (
                     <div className="empty-state">No submissions match this filter.</div>

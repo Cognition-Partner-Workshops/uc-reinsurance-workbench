@@ -199,3 +199,14 @@ export function useCreateSubmission() {
         onSuccess: () => client.invalidateQueries({ queryKey: ["submissions"] }),
     });
 }
+
+export function useDeleteSubmission() {
+    const client = useQueryClient();
+    return useMutation({
+        mutationFn: (id: number) => api<null>(`/api/submissions/${id}`, { method: "DELETE" }),
+        onSuccess: (_, id) => {
+            client.removeQueries({ queryKey: ["submission", id] });
+            return client.invalidateQueries({ queryKey: ["submissions"] });
+        },
+    });
+}
