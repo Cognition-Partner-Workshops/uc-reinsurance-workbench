@@ -12,6 +12,8 @@ retiredHash="b53dc3af7cde877999623de8105875b10d02bc6638310c0854b6aaef6dcc16e9"
 for name in SA_PASSWORD REINSURANCE_DB_PASSWORD; do
   if ! grep -q "^$name=" "$envFile"; then echo "$name=" >> "$envFile"; fi
   current="$(grep -m1 "^$name=" "$envFile" | cut -d= -f2-)"
+  # Compare the value as Compose reads it: without a CRLF line ending, outer whitespace or quotes.
+  current="$(printf '%s' "$current" | tr -d '\r' | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")"
   currentHash="$(printf '%s' "$current" | openssl dgst -sha256 -r | cut -d' ' -f1)"
   if [ -z "${current//[[:space:]]/}" ] || [ "$currentHash" = "$retiredHash" ]; then
     generated="Rw1_$(openssl rand -hex 16)"
