@@ -94,6 +94,8 @@ layers before updating the entity. The seeded Quoted submission has no pricing
 result rows, so taking the maximum calculation date from the empty sequence
 throws an `InvalidOperationException`.
 
+Fixed: see [incidents/decline-transition-rca.md](incidents/decline-transition-rca.md).
+
 # UI incident: quota-share treaty detail
 
 ## Symptom
