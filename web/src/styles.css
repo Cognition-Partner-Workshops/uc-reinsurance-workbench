@@ -472,26 +472,20 @@ h2 {
 }
 .filter-row {
     display: flex;
-    gap: 5px;
+    align-items: center;
+    gap: 12px;
 }
-.filter-chip {
-    border: 1px solid #e7e7e7;
-    border-radius: 99px;
-    padding: 6px 10px;
-    background: #fff;
-    color: #191919;
+.status-filter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
-.filter-chip span {
-    margin-left: 4px;
+.status-filter select {
+    width: 180px;
+}
+.result-count {
     color: rgba(25, 25, 25, 0.5);
-}
-.filter-chip.selected {
-    background: #191919;
-    color: #fff;
-    border-color: #191919;
-}
-.filter-chip.selected span {
-    color: rgba(255, 255, 255, 0.7);
+    white-space: nowrap;
 }
 .inline-form {
     display: flex;

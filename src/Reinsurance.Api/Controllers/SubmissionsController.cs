@@ -23,9 +23,12 @@ namespace Reinsurance.Api.Controllers
         /// <summary>
         /// Searches submissions.
         /// </summary>
-        public IHttpActionResult Get(SubmissionStatus? status = null, int? cedentId = null, int page = 1, int pageSize = 20)
+        public IHttpActionResult Get(string status = null, int? cedentId = null, int page = 1, int pageSize = 20)
         {
-            var result = _service.Search(new SubmissionSearchQuery { Status = status, CedentId = cedentId, PageIndex = page <= 0 ? 0 : page - 1, PageSize = pageSize });
+            SubmissionStatus? statusFilter;
+            if (!SubmissionStatusFilter.TryParse(status, out statusFilter))
+                return BadRequest("Unknown submission status '" + status + "'. Valid values: " + SubmissionStatusFilter.ValidValues + " (or 0-5).");
+            var result = _service.Search(new SubmissionSearchQuery { Status = statusFilter, CedentId = cedentId, PageIndex = page <= 0 ? 0 : page - 1, PageSize = pageSize });
             return Ok(new { items = result, page = result.PageNumber, pageSize = result.PageSize, totalCount = result.TotalCount, totalPages = result.TotalPages });
         }
 

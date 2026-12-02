@@ -30,6 +30,22 @@ export const submissionStatusLabels: Record<number, string> = {
     [SubmissionStatus.Withdrawn]: "Withdrawn",
 };
 
+export const submissionStatuses = [
+    SubmissionStatus.Received,
+    SubmissionStatus.InReview,
+    SubmissionStatus.Quoted,
+    SubmissionStatus.Bound,
+    SubmissionStatus.Declined,
+    SubmissionStatus.Withdrawn,
+] as const;
+
+export function parseSubmissionStatus(value: string | null): SubmissionStatus | undefined {
+    if (!value) return undefined;
+    return submissionStatuses.find(
+        (status) => SubmissionStatus[status].toLowerCase() === value.toLowerCase(),
+    );
+}
+
 export const treatyStatusLabels: Record<number, string> = {
     [TreatyStatus.Draft]: "Draft",
     [TreatyStatus.Quoted]: "Quoted",

@@ -8,3 +8,6 @@ TestResults/
 *.ldf
 .DS_Store
 .env
+# Playwright
+web/test-results/
+web/playwright-report/

@@ -1,4 +1,10 @@
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+    keepPreviousData,
+    useMutation,
+    useQueries,
+    useQuery,
+    useQueryClient,
+} from "@tanstack/react-query";
 import { api } from "./client";
 import type {
     BrokerModel,
@@ -12,15 +18,20 @@ import type {
     SubmissionCreateRequest,
     SubmissionListItemModel,
     SubmissionModel,
-    SubmissionStatus,
     TreatyModel,
     UnderwriterModel,
 } from "./types";
+import { SubmissionStatus } from "./types";
 
-export function useSubmissions() {
+export function useSubmissions(status?: SubmissionStatus) {
+    const statusName = status === undefined ? undefined : SubmissionStatus[status];
     return useQuery({
-        queryKey: ["submissions"],
-        queryFn: () => api<PagedList<SubmissionListItemModel>>("/api/submissions?pageSize=100"),
+        queryKey: ["submissions", statusName ?? "all"],
+        queryFn: () =>
+            api<PagedList<SubmissionListItemModel>>(
+                `/api/submissions?pageSize=100${statusName ? `&status=${statusName}` : ""}`,
+            ),
+        placeholderData: keepPreviousData,
     });
 }
 
