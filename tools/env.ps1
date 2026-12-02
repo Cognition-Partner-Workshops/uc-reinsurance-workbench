@@ -20,11 +20,18 @@ function New-DatabasePassword {
   return "Rw1_" + (($bytes | ForEach-Object { $_.ToString("x2") }) -join "")
 }
 
+# True for the sa password older revisions of this repository published (compared by SHA-256).
+function Test-RetiredPassword([string]$value) {
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  $hash = (($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($value)) | ForEach-Object { $_.ToString("x2") }) -join "")
+  return $hash -eq "b53dc3af7cde877999623de8105875b10d02bc6638310c0854b6aaef6dcc16e9"
+}
+
 function Get-DatabasePassword([string]$name, [string]$override) {
   if ($override) { return $override }
   $envFile = Join-Path (Split-Path -Parent $PSScriptRoot) ".env"
   $value = Get-EnvFileValue $envFile $name
-  if (-not $value) {
+  if (-not $value -or (Test-RetiredPassword $value)) {
     $value = New-DatabasePassword
     Set-EnvFileValue $envFile $name $value
     Write-Host "Generated $name in .env"
